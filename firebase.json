@@ -1,0 +1,24 @@
+{
+  "firestore": {
+    "rules": "firebase/firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "absen-warung",
+          "appId": "1:40782328199:android:fbbe6a70041091aa3fe322",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "absen-warung",
+          "configurations": {
+            "android": "1:40782328199:android:fbbe6a70041091aa3fe322"
+          }
+        }
+      }
+    }
+  }
+}

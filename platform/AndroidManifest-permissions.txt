@@ -1,0 +1,38 @@
+============================================================================
+ Yang perlu ditambahkan ke AndroidManifest untuk FINGERPRINT
+============================================================================
+
+File: android/app/src/main/AndroidManifest.xml
+
+Tambahkan baris ini DI DALAM tag <manifest ...> tetapi DI LUAR / sebelum
+tag <application ...>:
+
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Untuk HP Android lama (opsional, kompatibilitas): -->
+    <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
+
+Contoh hasil akhir bagian atas file:
+
+    <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+        <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+        <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
+        <application
+            android:label="Absen Warung"
+            ...>
+            ...
+        </application>
+    </manifest>
+
+
+============================================================================
+ minSdkVersion (agar fingerprint & Firebase aman)
+============================================================================
+
+File: android/app/build.gradle  (atau build.gradle.kts)
+
+Pastikan minSdk minimal 23. Cari "minSdkVersion"/"minSdk" lalu set:
+
+    minSdkVersion 23
+
+Jika tertulis `minSdkVersion flutter.minSdkVersion`, ganti angkanya menjadi 23.
+(Untuk versi Kotlin DSL: `minSdk = 23`.)

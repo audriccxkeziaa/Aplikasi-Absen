@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "40782328199",
+    "project_id": "absen-warung",
+    "storage_bucket": "absen-warung.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:40782328199:android:fbbe6a70041091aa3fe322",
+        "android_client_info": {
+          "package_name": "com.warung.aplikasi_absen"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA9H4vfeH1N7LtFh8jsHZrTaeALiIaDLgU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

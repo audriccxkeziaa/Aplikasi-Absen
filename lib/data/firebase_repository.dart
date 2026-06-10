@@ -1,0 +1,122 @@
+// ============================================================================
+//  FirebaseRepository — TEMPLATE
+//
+//  Cara pakai (lihat SETUP.md bagian "Upgrade ke Firebase"):
+//    1) Selesaikan setup Firebase + jalankan: flutterfire configure
+//       (menghasilkan lib/firebase_options.dart)
+//    2) Buka komentar dependency firebase_* di pubspec.yaml, lalu pub get
+//    3) SALIN file ini ke:  lib/data/firebase_repository.dart
+//    4) Di lib/data/repository_provider.dart, buka komentar baris bertanda
+//       // FIREBASE:
+//    5) Set AppConfig.useFirebase = true
+//
+//  Catatan desain: semua query memakai 1 filter sederhana lalu disaring/urut
+//  di sisi aplikasi. Tujuannya supaya TIDAK perlu membuat composite index di
+//  Firestore (lebih mudah untuk pemula). Data 10 orang sangat kecil, jadi aman.
+// ============================================================================
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+
+import '../firebase_options.dart';
+import '../models/attendance_record.dart';
+import '../models/employee.dart';
+import 'attendance_repository.dart';
+import 'seed_data.dart';
+
+class FirebaseRepository implements AttendanceRepository {
+  late final FirebaseFirestore _db;
+
+  CollectionReference<Map<String, dynamic>> get _employees =>
+      _db.collection('employees');
+  CollectionReference<Map<String, dynamic>> get _attendance =>
+      _db.collection('attendance');
+
+  @override
+  Future<void> init() async {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    _db = FirebaseFirestore.instance;
+
+    // Login anonim agar aturan keamanan bisa mewajibkan pengguna terautentikasi.
+    if (FirebaseAuth.instance.currentUser == null) {
+      await FirebaseAuth.instance.signInAnonymously();
+    }
+
+    // Isi data contoh sekali bila koleksi employees masih kosong.
+    final cek = await _employees.limit(1).get();
+    if (cek.docs.isEmpty) {
+      final batch = _db.batch();
+      for (final e in seedEmployees) {
+        batch.set(_employees.doc(e.id), e.toMap());
+      }
+      await batch.commit();
+    }
+  }
+
+  // ---------------- Karyawan ----------------
+
+  @override
+  Future<List<Employee>> getEmployees({bool hanyaAktif = true}) async {
+    final snap = await _employees.get();
+    var list = snap.docs.map((d) => Employee.fromMap(d.data())).toList();
+    if (hanyaAktif) list = list.where((e) => e.aktif).toList();
+    list.sort((a, b) => a.nama.toLowerCase().compareTo(b.nama.toLowerCase()));
+    return list;
+  }
+
+  @override
+  Future<void> saveEmployee(Employee employee) =>
+      _employees.doc(employee.id).set(employee.toMap());
+
+  @override
+  Future<void> deleteEmployee(String id) => _employees.doc(id).delete();
+
+  // ---------------- Absen ----------------
+
+  @override
+  Future<void> catatAbsen(AttendanceRecord record) =>
+      _attendance.doc(record.id).set(record.toMap());
+
+  @override
+  Future<List<AttendanceRecord>> getRecordsByDate(DateTime tanggal) async {
+    final key = _dateKey(tanggal);
+    final snap =
+        await _attendance.where('tanggalKey', isEqualTo: key).get();
+    final list =
+        snap.docs.map((d) => AttendanceRecord.fromMap(d.data())).toList();
+    list.sort((a, b) => a.waktu.compareTo(b.waktu));
+    return list;
+  }
+
+  @override
+  Future<TodayStatus> getTodayStatus(String employeeId) async {
+    final key = _dateKey(DateTime.now());
+    final snap =
+        await _attendance.where('tanggalKey', isEqualTo: key).get();
+    final today = snap.docs
+        .map((d) => AttendanceRecord.fromMap(d.data()))
+        .where((r) => r.employeeId == employeeId)
+        .toList()
+      ..sort((a, b) => a.waktu.compareTo(b.waktu));
+
+    if (today.isEmpty) return const TodayStatus();
+    DateTime? masuk;
+    DateTime? pulang;
+    for (final r in today) {
+      if (r.type == AttendanceType.masuk) {
+        masuk ??= r.waktu;
+      } else {
+        pulang = r.waktu;
+      }
+    }
+    return TodayStatus(masuk: masuk, pulang: pulang, lastType: today.last.type);
+  }
+
+  String _dateKey(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+}

@@ -1,0 +1,46 @@
+name: aplikasi_absen
+description: "Aplikasi absen warung & sales pakai fingerprint HP."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Lokalisasi bawaan (untuk date picker Bahasa Indonesia)
+  flutter_localizations:
+    sdk: flutter
+
+  # Ikon iOS-style
+  cupertino_icons: ^1.0.6
+
+  # Fingerprint / biometrik (Android & iOS)
+  local_auth: ^2.3.0
+  local_auth_android: ^1.0.46
+  local_auth_darwin: ^1.4.0
+
+  # Penyimpanan lokal (dipakai mode LOKAL, sebelum Firebase)
+  shared_preferences: ^2.3.2
+
+  # Format tanggal & jam ke Bahasa Indonesia
+  intl: ^0.19.0
+
+  # ============================================================
+  # FIREBASE — biarkan ter-komentar dulu.
+  # Aktifkan (hapus tanda #) HANYA setelah selesai setup Firebase.
+  # Lihat SETUP.md bagian "Upgrade ke Firebase".
+  # ============================================================
+  firebase_core: ^3.6.0
+  cloud_firestore: ^5.4.4
+  firebase_auth: ^5.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

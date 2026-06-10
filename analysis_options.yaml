@@ -1,0 +1,12 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    # Folder template/referensi, bukan bagian aplikasi yang dibangun.
+    - firebase/**
+    - platform/**
+
+linter:
+  rules:
+    prefer_const_constructors: true
+    avoid_print: false
