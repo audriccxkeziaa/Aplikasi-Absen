@@ -22,7 +22,23 @@ class AppConfig {
   /// seperti 1234 / 0000 / tanggal lahir). Karyawan jangan sampai tahu PIN ini.
   /// - Ganti angkanya sesuai keinginan om.
   /// - Kosongkan ('') untuk MEMATIKAN kunci PIN (tidak disarankan).
+  ///
+  /// CATATAN: PIN ini hanya gerbang LOKAL dan hanya dipakai di mode LOKAL
+  /// (useFirebase = false). Di mode Firebase, akses Admin dijaga oleh LOGIN
+  /// ADMIN sungguhan (email + password, lihat [adminEmail]) yang dipaksa server.
   static const String adminPin = '7391';
+
+  /// Email akun ADMIN (om) untuk login di HP Admin saat mode Firebase.
+  ///
+  /// Server Firebase HANYA mengizinkan email ini untuk: mengubah daftar
+  /// karyawan & menghapus catatan absen. Karyawan (anonim) tidak bisa.
+  ///
+  /// >>> Nilai ini HARUS SAMA PERSIS dengan email di firebase/firestore.rules
+  /// (fungsi isAdmin). <<< Buat akunnya dulu di Firebase Console > Authentication
+  /// (provider Email/Password), lalu pakai email + password itu untuk login.
+  /// Boleh diganti ke email asli om (mis. Gmail) supaya bisa reset password —
+  /// asalkan diganti juga di firestore.rules lalu deploy ulang.
+  static const String adminEmail = 'admin@absenwarung.app';
 
   /// Saklar utama sumber data.
   ///

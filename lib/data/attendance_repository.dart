@@ -40,6 +40,10 @@ abstract class AttendanceRepository {
   // ---- Absen ----
   Future<void> catatAbsen(AttendanceRecord record);
 
+  /// Hapus 1 catatan absen (koreksi oleh admin). Di Firebase hanya admin yang
+  /// diizinkan server; karyawan (anonim) akan ditolak.
+  Future<void> hapusAbsen(String id);
+
   /// Semua catatan pada 1 tanggal (yyyy-MM-dd), terurut waktu.
   Future<List<AttendanceRecord>> getRecordsByDate(DateTime tanggal);
 

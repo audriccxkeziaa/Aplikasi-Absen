@@ -300,12 +300,15 @@ class _RekapScreenState extends State<RekapScreen> {
 
   /// 1 baris catatan absen di rekap: foto bukti + jenis + jam, plus penanda
   /// bila jam HP saat absen mencurigakan (kemungkinan diubah).
+  /// Tahan (long-press) untuk menghapus catatan (koreksi admin).
   Widget _barisPunch(AttendanceRecord p, String nama) {
     final masuk = p.type == AttendanceType.masuk;
     final warna = masuk ? AppTheme.masuk : AppTheme.pulang;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
+    return InkWell(
+      onLongPress: () => _hapusPunch(p, nama),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           _fotoThumb(p, nama),
@@ -336,9 +339,57 @@ class _RekapScreenState extends State<RekapScreen> {
               ],
             ),
           ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Hapus 1 catatan absen (mis. salah/bogus). Hanya admin yang diizinkan
+  /// server. Minta konfirmasi dulu karena tidak bisa dibatalkan.
+  Future<void> _hapusPunch(AttendanceRecord p, String nama) async {
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus catatan absen?'),
+        content: Text(
+          '$nama — ${p.type.label} ${Fmt.jamDetik(p.waktu)}\n\n'
+          'Catatan ini akan dihapus permanen. Lanjutkan?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.pulang),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
         ],
       ),
     );
+    if (yakin != true) return;
+    try {
+      await Repo.instance.hapusAbsen(p.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Catatan absen dihapus.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      _muat();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menghapus: $e'),
+          backgroundColor: AppTheme.pulang,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   /// Thumbnail foto bukti; ketuk untuk memperbesar. Kotak abu bila tak ada foto.

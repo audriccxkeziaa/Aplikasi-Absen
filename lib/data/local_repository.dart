@@ -91,6 +91,12 @@ class LocalRepository implements AttendanceRepository {
   }
 
   @override
+  Future<void> hapusAbsen(String id) async {
+    final list = _readRecords()..removeWhere((r) => r.id == id);
+    await _writeRecords(list);
+  }
+
+  @override
   Future<List<AttendanceRecord>> getRecordsByDate(DateTime tanggal) async {
     final key = _dateKey(tanggal);
     final list = _readRecords().where((r) => r.tanggalKey == key).toList();

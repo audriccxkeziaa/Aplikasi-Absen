@@ -13,6 +13,7 @@ import '../utils/format.dart';
 import '../widgets/employee_avatar.dart';
 import '../widgets/pin_dialog.dart';
 import '../widgets/status_chip.dart';
+import 'admin_login_screen.dart';
 
 /// HP Absen Warung: pengganti mesin absen. Hanya untuk absen.
 /// Semua karyawan tampil sebagai kartu. Ketuk nama -> pilih Masuk/Pulang ->
@@ -120,13 +121,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Ubah peran HP ini (mis. dari Warung jadi Admin). Dikunci PIN.
+  /// Ubah peran HP ini (mis. dari Warung jadi Admin). Dikunci login admin
+  /// (mode Firebase) atau PIN (mode lokal) supaya karyawan tak bisa mengubahnya.
   Future<void> _gantiMode() async {
-    final boleh = await mintaPin(
-      context,
-      pesan: 'Masukkan PIN admin untuk mengubah peran HP ini.',
-    );
-    if (boleh != true || !mounted) return;
+    bool boleh;
+    if (AppConfig.useFirebase) {
+      final ok = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => const AdminLoginScreen()),
+      );
+      boleh = ok ?? false;
+    } else {
+      boleh = await mintaPin(
+        context,
+        pesan: 'Masukkan PIN admin untuk mengubah peran HP ini.',
+      );
+    }
+    if (!boleh || !mounted) return;
     final yakin = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

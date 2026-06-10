@@ -23,7 +23,6 @@ import '../firebase_options.dart';
 import '../models/attendance_record.dart';
 import '../models/employee.dart';
 import 'attendance_repository.dart';
-import 'seed_data.dart';
 
 class FirebaseRepository implements AttendanceRepository {
   late final FirebaseFirestore _db;
@@ -40,20 +39,13 @@ class FirebaseRepository implements AttendanceRepository {
     );
     _db = FirebaseFirestore.instance;
 
-    // Login anonim agar aturan keamanan bisa mewajibkan pengguna terautentikasi.
+    // Login anonim sebagai default (cukup untuk HP warung membaca karyawan &
+    // mencatat absen). HP Admin nanti akan login email/password (AuthService).
     if (FirebaseAuth.instance.currentUser == null) {
       await FirebaseAuth.instance.signInAnonymously();
     }
-
-    // Isi data contoh sekali bila koleksi employees masih kosong.
-    final cek = await _employees.limit(1).get();
-    if (cek.docs.isEmpty) {
-      final batch = _db.batch();
-      for (final e in seedEmployees) {
-        batch.set(_employees.doc(e.id), e.toMap());
-      }
-      await batch.commit();
-    }
+    // Catatan: TIDAK ada auto-seed karyawan — aturan server hanya mengizinkan
+    // admin menulis koleksi employees. Karyawan ditambahkan om dari HP Admin.
   }
 
   // ---------------- Karyawan ----------------
@@ -83,6 +75,9 @@ class FirebaseRepository implements AttendanceRepository {
     final map = record.toMap()..['waktuServer'] = FieldValue.serverTimestamp();
     return _attendance.doc(record.id).set(map);
   }
+
+  @override
+  Future<void> hapusAbsen(String id) => _attendance.doc(id).delete();
 
   /// Salin jam server (Timestamp) ke 'waktuServerMs' (int) agar model bisa
   /// membacanya tanpa bergantung pada tipe khusus Firestore.

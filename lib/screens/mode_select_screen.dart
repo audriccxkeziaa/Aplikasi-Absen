@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../services/auth_service.dart';
 import '../services/device_settings.dart';
 import '../theme.dart';
 import '../widgets/pin_dialog.dart';
+import 'admin_login_screen.dart';
 
 /// Layar pertama (sekali per HP): tentukan HP ini untuk Absen (warung) atau
 /// Pantau (admin). Memilih Admin butuh PIN.
@@ -12,18 +14,34 @@ class ModeSelectScreen extends StatelessWidget {
   const ModeSelectScreen({super.key, required this.onSelesai});
 
   Future<void> _pilihWarung(BuildContext context) async {
+    // HP warung pakai login ANONIM: cukup untuk absen, tapi tak bisa mengubah
+    // karyawan / menghapus catatan. Pastikan keluar dari akun admin bila ada.
+    if (AppConfig.useFirebase) {
+      await AuthService.instance.keluarKeAnon();
+    }
     final s = await DeviceSettings.load();
     await s.setMode(DeviceMode.warung);
     onSelesai();
   }
 
   Future<void> _pilihAdmin(BuildContext context) async {
-    final boleh = await mintaPin(
-      context,
-      judul: 'Mode Admin',
-      pesan: 'Masukkan PIN admin untuk mengaktifkan mode pantau di HP ini.',
-    );
-    if (boleh != true || !context.mounted) return;
+    // Mode Firebase: gerbang = LOGIN ADMIN sungguhan (dipaksa server).
+    // Mode lokal (demo 1 HP): gerbang = PIN lokal.
+    bool boleh;
+    if (AppConfig.useFirebase) {
+      final ok = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => const AdminLoginScreen()),
+      );
+      boleh = ok ?? false;
+    } else {
+      boleh = await mintaPin(
+        context,
+        judul: 'Mode Admin',
+        pesan: 'Masukkan PIN admin untuk mengaktifkan mode pantau.',
+      );
+    }
+    if (!boleh || !context.mounted) return;
     final s = await DeviceSettings.load();
     await s.setMode(DeviceMode.admin);
     onSelesai();
@@ -61,7 +79,7 @@ class ModeSelectScreen extends StatelessWidget {
                 judul: 'HP Absen Warung',
                 deskripsi:
                     'Ditaruh di warung sebagai pengganti mesin absen. '
-                    'Karyawan ketuk namanya lalu tempel sidik jari.',
+                    'Karyawan ketuk namanya lalu foto langsung sebagai bukti.',
                 onTap: () => _pilihWarung(context),
               ),
               const SizedBox(height: 14),
@@ -70,12 +88,12 @@ class ModeSelectScreen extends StatelessWidget {
                 judul: 'HP Admin (Pantau)',
                 deskripsi:
                     'HP pribadi om untuk memantau rekap & kelola karyawan '
-                    'dari mana saja. Perlu PIN.',
+                    'dari mana saja. Perlu login admin.',
                 onTap: () => _pilihAdmin(context),
               ),
               const Spacer(),
               const Text(
-                'Pilihan bisa diubah lagi nanti (perlu PIN).',
+                'Pilihan bisa diubah lagi nanti (perlu login admin).',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: Colors.black45),
               ),
