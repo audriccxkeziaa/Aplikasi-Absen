@@ -77,16 +77,29 @@ class FirebaseRepository implements AttendanceRepository {
   // ---------------- Absen ----------------
 
   @override
-  Future<void> catatAbsen(AttendanceRecord record) =>
-      _attendance.doc(record.id).set(record.toMap());
+  Future<void> catatAbsen(AttendanceRecord record) {
+    // Tambahkan jam SERVER sebagai waktu resmi. Tak bisa diakali dengan
+    // mengubah jam HP — server Firebase yang mengisi nilainya saat tersimpan.
+    final map = record.toMap()..['waktuServer'] = FieldValue.serverTimestamp();
+    return _attendance.doc(record.id).set(map);
+  }
+
+  /// Salin jam server (Timestamp) ke 'waktuServerMs' (int) agar model bisa
+  /// membacanya tanpa bergantung pada tipe khusus Firestore.
+  AttendanceRecord _recordDari(Map<String, dynamic> data) {
+    final ts = data['waktuServer'];
+    if (ts is Timestamp) {
+      data = {...data, 'waktuServerMs': ts.millisecondsSinceEpoch};
+    }
+    return AttendanceRecord.fromMap(data);
+  }
 
   @override
   Future<List<AttendanceRecord>> getRecordsByDate(DateTime tanggal) async {
     final key = _dateKey(tanggal);
     final snap =
         await _attendance.where('tanggalKey', isEqualTo: key).get();
-    final list =
-        snap.docs.map((d) => AttendanceRecord.fromMap(d.data())).toList();
+    final list = snap.docs.map((d) => _recordDari(d.data())).toList();
     list.sort((a, b) => a.waktu.compareTo(b.waktu));
     return list;
   }
@@ -97,7 +110,7 @@ class FirebaseRepository implements AttendanceRepository {
     final snap =
         await _attendance.where('tanggalKey', isEqualTo: key).get();
     final today = snap.docs
-        .map((d) => AttendanceRecord.fromMap(d.data()))
+        .map((d) => _recordDari(d.data()))
         .where((r) => r.employeeId == employeeId)
         .toList()
       ..sort((a, b) => a.waktu.compareTo(b.waktu));

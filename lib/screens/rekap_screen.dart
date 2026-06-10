@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -291,25 +293,98 @@ class _RekapScreenState extends State<RekapScreen> {
                   ),
                 ),
               ]
-            : r.punches
-                .map(
-                  (p) => Row(
+            : r.punches.map((p) => _barisPunch(p, r.employee.nama)).toList(),
+      ),
+    );
+  }
+
+  /// 1 baris catatan absen di rekap: foto bukti + jenis + jam, plus penanda
+  /// bila jam HP saat absen mencurigakan (kemungkinan diubah).
+  Widget _barisPunch(AttendanceRecord p, String nama) {
+    final masuk = p.type == AttendanceType.masuk;
+    final warna = masuk ? AppTheme.masuk : AppTheme.pulang;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _fotoThumb(p, nama),
+          const SizedBox(width: 10),
+          Icon(masuk ? Icons.login : Icons.logout, size: 18, color: warna),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${p.type.label}  •  ${Fmt.jamDetik(p.waktu)}'),
+                if (p.jamHpMencurigakan)
+                  Row(
                     children: [
-                      Icon(
-                        p.type == AttendanceType.masuk
-                            ? Icons.login
-                            : Icons.logout,
-                        size: 18,
-                        color: p.type == AttendanceType.masuk
-                            ? AppTheme.masuk
-                            : AppTheme.pulang,
+                      const Icon(Icons.warning_amber_rounded,
+                          size: 14, color: AppTheme.terlambat),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          'Jam HP beda jauh dari server '
+                          '(HP: ${Fmt.jamDetik(p.waktuHp!)}) — cek manipulasi',
+                          style: const TextStyle(
+                              fontSize: 11, color: AppTheme.terlambat),
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      Text('${p.type.label}  •  ${Fmt.jamDetik(p.waktu)}'),
                     ],
                   ),
-                )
-                .toList(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Thumbnail foto bukti; ketuk untuk memperbesar. Kotak abu bila tak ada foto.
+  Widget _fotoThumb(AttendanceRecord p, String nama) {
+    if (!p.adaFoto) {
+      return Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: Colors.black12,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: const Icon(Icons.no_photography, size: 18, color: Colors.black38),
+      );
+    }
+    final bytes = base64Decode(p.fotoBase64!);
+    return InkWell(
+      onTap: () => _lihatFoto(bytes, nama, p),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.memory(bytes, width: 40, height: 40, fit: BoxFit.cover),
+      ),
+    );
+  }
+
+  Future<void> _lihatFoto(Uint8List bytes, String nama, AttendanceRecord p) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                '$nama — ${p.type.label} ${Fmt.jamDetik(p.waktu)}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            Image.memory(bytes, fit: BoxFit.contain),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tutup'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -16,9 +16,13 @@ class AppConfig {
   /// Tujuannya: hanya om yang bisa masuk ke mode Admin (lihat rekap & kelola
   /// karyawan) dan hanya om yang bisa mengubah peran HP. Karyawan di HP warung
   /// hanya bisa absen.
+  ///
+  /// >>> WAJIB GANTI sebelum dibagikan! <<< Jangan biarkan angka contoh di
+  /// bawah — pilih PIN rahasia milik om sendiri (hindari yang gampang ditebak
+  /// seperti 1234 / 0000 / tanggal lahir). Karyawan jangan sampai tahu PIN ini.
   /// - Ganti angkanya sesuai keinginan om.
-  /// - Kosongkan ('') untuk MEMATIKAN kunci PIN.
-  static const String adminPin = '1234';
+  /// - Kosongkan ('') untuk MEMATIKAN kunci PIN (tidak disarankan).
+  static const String adminPin = '7391';
 
   /// Saklar utama sumber data.
   ///

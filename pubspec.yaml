@@ -25,6 +25,10 @@ dependencies:
   # Penyimpanan lokal (dipakai mode LOKAL, sebelum Firebase)
   shared_preferences: ^2.3.2
 
+  # Kamera untuk foto bukti absen. Dipakai HANYA mode kamera (jepret langsung) —
+  # tidak ada akses galeri/file, jadi karyawan tak bisa pilih foto lama.
+  image_picker: ^1.1.2
+
   # Format tanggal & jam ke Bahasa Indonesia
   intl: ^0.19.0
 

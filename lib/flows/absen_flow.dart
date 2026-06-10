@@ -1,51 +1,45 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../data/repository_provider.dart';
 import '../models/attendance_record.dart';
 import '../models/employee.dart';
-import '../services/biometric_service.dart';
+import '../services/photo_service.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 import '../utils/ids.dart';
 
-/// Alur lengkap 1x absen: verifikasi sidik jari -> simpan -> tampilkan hasil.
+/// Alur lengkap 1x absen: ambil FOTO bukti (wajib) -> simpan -> tampilkan hasil.
 ///
-/// Dipakai oleh layar Warung (HP bersama) maupun Sales (HP pribadi).
+/// Keamanan: identitas dipilih dari daftar nama, lalu DIBUKTIKAN dengan foto
+/// yang dijepret langsung di tempat (tidak bisa ambil dari galeri). Admin bisa
+/// mencocokkan wajah di foto dengan nama yang dipilih, sehingga titip absen
+/// gampang ketahuan. Waktu absen memakai jam server (lihat AttendanceRecord),
+/// jadi mengubah jam HP tidak mengubah waktu resmi.
+///
 /// Mengembalikan `true` bila absen berhasil dicatat.
 Future<bool> jalankanAbsen(
   BuildContext context, {
   required Employee employee,
   required AttendanceType type,
 }) async {
-  final bio = BiometricService();
-  final adaBiometrik = await bio.tersedia();
+  // 1) Foto bukti — WAJIB. Kamera langsung, tanpa galeri.
+  final foto = await PhotoService().ambilSelfieAbsen();
   if (!context.mounted) return false;
-
-  // 1) Verifikasi.
-  if (adaBiometrik) {
-    final hasil = await bio.verifikasi(
-      alasan: 'Tempelkan sidik jari untuk absen ${type.label} '
-          'atas nama ${employee.nama}',
-      izinkanPin: true,
-    );
-    if (!context.mounted) return false;
-    if (!hasil.sukses) {
-      _snack(context, hasil.pesan ?? 'Verifikasi gagal.', sukses: false);
-      return false;
-    }
-  } else {
-    // HP tidak punya sidik jari aktif -> minta konfirmasi manual agar tetap bisa.
-    final lanjut = await _konfirmasiTanpaBiometrik(context, employee, type);
-    if (lanjut != true) return false;
+  if (!foto.ada) {
+    _snack(context, foto.pesan ?? 'Foto wajib untuk absen.', sukses: false);
+    return false;
   }
 
-  // 2) Simpan catatan absen.
+  // 2) Simpan catatan absen (waktu jam HP; di Firebase ditimpa jam server).
   final record = AttendanceRecord(
     id: buatId(),
     employeeId: employee.id,
     employeeNama: employee.nama,
     type: type,
     waktu: DateTime.now(),
+    fotoBase64: foto.base64,
   );
   await Repo.instance.catatAbsen(record);
   if (!context.mounted) return false;
@@ -65,34 +59,6 @@ void _snack(BuildContext context, String pesan, {required bool sukses}) {
   );
 }
 
-Future<bool?> _konfirmasiTanpaBiometrik(
-  BuildContext context,
-  Employee employee,
-  AttendanceType type,
-) {
-  return showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Sidik jari belum aktif'),
-      content: Text(
-        'HP ini belum punya sidik jari yang terdaftar.\n\n'
-        'Lanjutkan absen ${type.label} untuk ${employee.nama} tanpa sidik jari?\n\n'
-        'Saran: aktifkan sidik jari di Pengaturan HP agar lebih aman.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Batal'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Lanjut'),
-        ),
-      ],
-    ),
-  );
-}
-
 Future<void> _dialogBerhasil(BuildContext context, AttendanceRecord r) {
   final masuk = r.type == AttendanceType.masuk;
   final warna = masuk ? AppTheme.masuk : AppTheme.pulang;
@@ -108,6 +74,18 @@ Future<void> _dialogBerhasil(BuildContext context, AttendanceRecord r) {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (r.adaFoto) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.memory(
+                base64Decode(r.fotoBase64!),
+                width: 96,
+                height: 96,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Text(
             r.employeeNama,
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),

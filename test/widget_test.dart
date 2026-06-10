@@ -35,6 +35,56 @@ void main() {
       expect(r2.waktu, DateTime(2026, 6, 7, 8, 5));
       expect(r2.tanggalKey, '2026-06-07');
     });
+
+    test('fotoBase64 ikut tersimpan & terbaca', () {
+      final r = AttendanceRecord(
+        id: 'r1',
+        employeeId: 'e1',
+        employeeNama: 'Budi',
+        type: AttendanceType.masuk,
+        waktu: DateTime(2026, 6, 7, 8, 5),
+        fotoBase64: 'QUJD', // "ABC"
+      );
+      final r2 = AttendanceRecord.fromMap(r.toMap());
+      expect(r2.adaFoto, isTrue);
+      expect(r2.fotoBase64, 'QUJD');
+    });
+  });
+
+  group('AttendanceRecord.jamHpMencurigakan', () {
+    // Simulasikan dokumen Firestore: waktuMs = jam HP, waktuServerMs = jam server.
+    AttendanceRecord buat({required DateTime hp, DateTime? server}) {
+      final map = {
+        'id': 'r',
+        'employeeId': 'e',
+        'employeeNama': 'A',
+        'type': 'masuk',
+        'waktuMs': hp.millisecondsSinceEpoch,
+        if (server != null) 'waktuServerMs': server.millisecondsSinceEpoch,
+      };
+      return AttendanceRecord.fromMap(map);
+    }
+
+    test('tanpa jam server -> tidak mencurigakan', () {
+      final r = buat(hp: DateTime(2026, 6, 7, 8, 0));
+      expect(r.jamHpMencurigakan, isFalse);
+      expect(r.waktu, DateTime(2026, 6, 7, 8, 0));
+    });
+
+    test('jam HP = jam server -> tidak mencurigakan', () {
+      final t = DateTime(2026, 6, 7, 8, 0);
+      expect(buat(hp: t, server: t).jamHpMencurigakan, isFalse);
+    });
+
+    test('jam HP mundur jauh dari server -> mencurigakan, waktu pakai server',
+        () {
+      final server = DateTime(2026, 6, 7, 8, 30); // server: telat
+      final hp = DateTime(2026, 6, 7, 8, 0); // HP diundur biar tak telat
+      final r = buat(hp: hp, server: server);
+      expect(r.jamHpMencurigakan, isTrue);
+      expect(r.waktu, server); // waktu resmi = jam server
+      expect(r.waktuHp, hp);
+    });
   });
 
   group('TodayStatus.aksiBerikutnya', () {
