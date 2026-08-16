@@ -38,7 +38,7 @@ class AppConfig {
   /// (provider Email/Password), lalu pakai email + password itu untuk login.
   /// Boleh diganti ke email asli om (mis. Gmail) supaya bisa reset password —
   /// asalkan diganti juga di firestore.rules lalu deploy ulang.
-  static const String adminEmail = 'admin@absenwarung.app';
+  static const String adminEmail = 'guestacczxz@gmail.com';
 
   /// Saklar utama sumber data.
   ///
